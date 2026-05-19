@@ -224,17 +224,14 @@ static void encode_cose_evidence(QCBOREncodeContext *context,
 					  ubc_cbor_evidence);
 	if (UsefulBuf_IsNULLC(tbs_payload)) {
 		DMSG("Failed to encode to-be-signed payload");
-		mempool_free(mempool_default, (void *)protected_header.ptr);
-		return;
+		goto out;
 	}
 
 	/* Calculate a signature and add the signature to payload */
 	if (sign_ecdsa_sha256(tbs_payload.ptr, tbs_payload.len, signature,
 			      &signature_len) != TEE_SUCCESS) {
 		DMSG("Failed to sign payload");
-		mempool_free(mempool_default, (void *)protected_header.ptr);
-		mempool_free(mempool_default, (void *)tbs_payload.ptr);
-		return;
+		goto out;
 	}
 
 	/* Add the signature */
@@ -242,6 +239,15 @@ static void encode_cose_evidence(QCBOREncodeContext *context,
 
 	/* Close top level array for COSE_Sign1 */
 	QCBOREncode_CloseArray(context);
+
+out:
+	/*
+	 * QCBOREncode_AddBytes() copies the data into the encoder buffer, so
+	 * the intermediate buffers can be released on every path, success or
+	 * failure. mempool_free() tolerates a NULL pointer.
+	 */
+	mempool_free(mempool_default, (void *)protected_header.ptr);
+	mempool_free(mempool_default, (void *)tbs_payload.ptr);
 }
 
 static void encode_cbor_evidence_wrapper(QCBOREncodeContext *context,
