@@ -186,3 +186,13 @@ void mempool_free(struct mempool *pool, void *ptr)
 		put_pool(pool);
 	}
 }
+
+void mempool_get_stats(struct mempool *pool, struct pta_stats_alloc *stats)
+{
+	memset(stats, 0, sizeof(*stats));
+
+	get_pool(pool);
+	if (pool->mctx)
+		raw_malloc_get_stats(pool->mctx, stats);
+	put_pool(pool);
+}

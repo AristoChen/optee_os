@@ -74,4 +74,18 @@ void *mempool_calloc(struct mempool *pool, size_t nmemb, size_t size);
  */
 void mempool_free(struct mempool *pool, void *ptr);
 
+struct pta_stats_alloc;
+
+/*
+ * mempool_get_stats() - Read raw_malloc stats from a memory pool
+ * @pool:		A memory pool created with mempool_alloc_pool()
+ * @stats:		Output buffer filled with the pool's allocator stats
+ *
+ * The pool's recursive mutex is held while the stats are sampled, so the
+ * result is consistent with respect to concurrent allocations from the
+ * same pool. Useful for verifying that a TEE operation does not leak
+ * mempool memory: snapshot before, snapshot after, compare 'allocated'.
+ */
+void mempool_get_stats(struct mempool *pool, struct pta_stats_alloc *stats);
+
 #endif /*__MEMPOOL_H*/

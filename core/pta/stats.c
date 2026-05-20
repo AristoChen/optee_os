@@ -8,6 +8,7 @@
 #include <kernel/pseudo_ta.h>
 #include <kernel/tee_time.h>
 #include <malloc.h>
+#include <mempool.h>
 #include <mm/phys_mem.h>
 #include <mm/tee_mm.h>
 #include <mm/tee_pager.h>
@@ -197,6 +198,29 @@ static TEE_Result get_system_time(uint32_t type,
 	return TEE_SUCCESS;
 }
 
+static TEE_Result get_mempool_default_stats(uint32_t type,
+					    TEE_Param p[TEE_NUM_PARAMS])
+{
+	struct pta_stats_alloc *stats = NULL;
+
+	if (TEE_PARAM_TYPES(TEE_PARAM_TYPE_MEMREF_OUTPUT,
+			    TEE_PARAM_TYPE_NONE,
+			    TEE_PARAM_TYPE_NONE,
+			    TEE_PARAM_TYPE_NONE) != type)
+		return TEE_ERROR_BAD_PARAMETERS;
+
+	if (p[0].memref.size < sizeof(*stats)) {
+		p[0].memref.size = sizeof(*stats);
+		return TEE_ERROR_SHORT_BUFFER;
+	}
+	p[0].memref.size = sizeof(*stats);
+	stats = p[0].memref.buffer;
+	mempool_get_stats(mempool_default, stats);
+	strlcpy(stats->desc, "mempool_default", sizeof(stats->desc));
+
+	return TEE_SUCCESS;
+}
+
 static TEE_Result print_driver_info(uint32_t type, TEE_Param p[TEE_NUM_PARAMS])
 {
 	if (TEE_PARAM_TYPES(TEE_PARAM_TYPE_VALUE_INPUT,
@@ -240,6 +264,8 @@ static TEE_Result invoke_command(void *psess __unused,
 		return get_system_time(ptypes, params);
 	case STATS_CMD_PRINT_DRIVER_INFO:
 		return print_driver_info(ptypes, params);
+	case STATS_CMD_MEMPOOL_DEFAULT_ALLOC_STATS:
+		return get_mempool_default_stats(ptypes, params);
 	default:
 		break;
 	}

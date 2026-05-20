@@ -93,4 +93,15 @@ struct pta_stats_ta {
 #define STATS_DRIVER_TYPE_CLOCK		0
 #define STATS_DRIVER_TYPE_REGULATOR	1
 
+/*
+ * STATS_CMD_MEMPOOL_DEFAULT_ALLOC_STATS - Get current alloc stats of
+ * mempool_default
+ *
+ * [out]    memref[0]        struct pta_stats_alloc for mempool_default
+ *
+ * Intended for tests that want to verify a TEE operation does not leak
+ * mempool memory: snapshot before, snapshot after, compare 'allocated'.
+ */
+#define STATS_CMD_MEMPOOL_DEFAULT_ALLOC_STATS	6
+
 #endif /*__PTA_STATS_H*/
